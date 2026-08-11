@@ -1,0 +1,76 @@
+local player = game.Players.LocalPlayer
+local mouse = player:GetMouse()
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+
+local flying = false
+local speed = 50 -- ปรับความเร็วการบินตรงนี้ได้เลยครับ
+
+local flyVelocity
+local flyGyro
+local flyConnection
+
+mouse.KeyDown:Connect(function(key)
+    if key == "f" then -- ปุ่มที่ใช้สำหรับเปิด/ปิดการบิน
+        flying = not flying
+        local char = player.Character or player.CharacterAdded:Wait()
+        local root = char:WaitForChild("HumanoidRootPart")
+        local humanoid = char:WaitForChild("Humanoid")
+
+        if flying then
+            -- เริ่มการบิน
+            flyVelocity = Instance.new("BodyVelocity")
+            flyVelocity.Name = "FlyVelocity"
+            flyVelocity.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
+            flyVelocity.Velocity = Vector3.new(0, 0, 0)
+            flyVelocity.Parent = root
+
+            flyGyro = Instance.new("BodyGyro")
+            flyGyro.Name = "FlyGyro"
+            flyGyro.MaxTorque = Vector3.new(math.huge, math.huge, math.huge)
+            flyGyro.CFrame = root.CFrame
+            flyGyro.Parent = root
+
+            humanoid.PlatformStand = true
+
+            -- ลูปสำหรับการเคลื่อนที่ขณะบิน
+            flyConnection = RunService.RenderStepped:Connect(function()
+                if flying and char and root then
+                    local camera = workspace.CurrentCamera
+                    flyGyro.CFrame = camera.CFrame
+                    
+                    local direction = Vector3.new(0, 0, 0)
+                    
+                    if UserInputService:IsKeyDown(Enum.KeyCode.W) then
+                        direction = direction + camera.CFrame.LookVector
+                    end
+                    if UserInputService:IsKeyDown(Enum.KeyCode.S) then
+                        direction = direction - camera.CFrame.LookVector
+                    end
+                    if UserInputService:IsKeyDown(Enum.KeyCode.A) then
+                        direction = direction - camera.CFrame.RightVector
+                    end
+                    if UserInputService:IsKeyDown(Enum.KeyCode.D) then
+                        direction = direction + camera.CFrame.RightVector
+                    end
+                    
+                    flyVelocity.Velocity = direction * speed
+                end
+            end)
+        else
+            -- ยกเลิกการบิน
+            if root:FindFirstChild("FlyVelocity") then
+                root.FlyVelocity:Destroy()
+            end
+            if root:FindFirstChild("FlyGyro") then
+                root.FlyGyro:Destroy()
+            end
+            humanoid.PlatformStand = false
+            
+            if flyConnection then
+                flyConnection:Disconnect()
+                flyConnection = nil
+            end
+        end
+    end
+end)
